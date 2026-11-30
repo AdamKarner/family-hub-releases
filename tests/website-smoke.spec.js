@@ -99,7 +99,9 @@ test('updated household guidance and Baton feature are discoverable', async ({pa
 });
 test('privacy describes household membership and private requests', async ({page}) => {
   await page.goto('/privacy.html');
-  await expect(page.getByText('Last reviewed: November 18, 2026')).toBeVisible();
+  await expect(page.getByText('Last reviewed: November 30, 2026')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'School notices and Gmail' })).toBeVisible();
+  await expect(page.getByText(/automatic Gmail access is paused during Google verification/)).toBeVisible();
   await expect(page.getByText(/Pass the Baton requests are intended for the sender and recipient/)).toBeVisible();
   await expect(page.getByText(/This sharing never changes anything in Google Calendar/)).toBeVisible();
   await expect(page.getByText(/Edit inside Kindlane/)).toBeVisible();
