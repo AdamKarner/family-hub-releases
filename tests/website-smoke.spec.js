@@ -624,13 +624,11 @@ test('features page has a section with a picture for every module, in Light and 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/features.html');
     const ids = ['home','calendar','daily','meals','grocery','baton','pets','upkeep','school','notes','wall','widgets','styles'];
-    const textOnly = ['pets','upkeep','school'];
     for (const id of ids) {
       const section = page.locator('#' + id);
       await expect(section).toHaveCount(1);
       await expect(page.locator('.fchips a[href="#' + id + '"]')).toHaveCount(1);
       await section.scrollIntoViewIfNeeded();
-      if (textOnly.includes(id)) { await expect(section.locator('.fpoints li').first()).toBeVisible(); continue; }
       const shot = section.locator('.fshot');
       await expect(shot).toBeVisible();
       const img = shot.locator('picture.only-' + mode + ' img');
@@ -656,15 +654,20 @@ test('hero carousel starts on the original artwork, never moves on its own, and 
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     const dots = page.locator('.hcar .hdots button');
-    await expect(dots).toHaveCount(9);
+    await expect(dots).toHaveCount(12);
     await expect(dots.nth(0)).toHaveAttribute('aria-current', 'true');
     await page.waitForTimeout(3000);
     await expect(dots.nth(0)).toHaveAttribute('aria-current', 'true');
     await page.locator('.hcar .hnext').click();
     await expect(dots.nth(1)).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('.hslide').nth(1).getByRole('link', { name: /See more/ })).toHaveAttribute('href', 'features.html#calendar');
-    await dots.nth(8).click();
-    await expect(dots.nth(8)).toHaveAttribute('aria-current', 'true');
+    for (const [i, id] of [[6, 'pets'], [7, 'upkeep'], [8, 'school']]) {
+      await dots.nth(i).click();
+      await expect(dots.nth(i)).toHaveAttribute('aria-current', 'true');
+      await expect(page.locator('.hslide').nth(i).getByRole('link', { name: /See more/ })).toHaveAttribute('href', 'features.html#' + id);
+    }
+    await dots.nth(11).click();
+    await expect(dots.nth(11)).toHaveAttribute('aria-current', 'true');
     await page.locator('.hcar .hnext').click();
     await expect(dots.nth(0)).toHaveAttribute('aria-current', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
