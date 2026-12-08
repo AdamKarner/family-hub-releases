@@ -39,6 +39,10 @@ test('homepage text contrast passes on a phone in Light and Dark', async ({ page
       return r.violations.flatMap(v => v.nodes.map(n => n.target.join(' ')));
     });
     expect(bad, 'phone ' + mode).toEqual([]);
+    await page.locator('.visitor-menu summary').click();
+    const menuIssues = await page.evaluate(async () => (await axe.run(document.querySelector('.visitor-menu'),
+      {runOnly:{type:'rule',values:['color-contrast']}})).violations.map(issue => issue.nodes.map(node => node.target)));
+    expect(menuIssues, 'open menu ' + mode).toEqual([]);
   }
 });
 

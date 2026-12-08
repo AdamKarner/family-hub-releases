@@ -9,10 +9,16 @@ test('download page resolves both approved APKs', async ({ page }) => {
       ]
     }) });
   });
-  await page.goto('/download.html?device=android');
+  await page.goto('/download.html');
   await expect(page.locator('#android')).toHaveAttribute('href', 'https://example.com/android.apk');
   await expect(page.locator('#wall')).toHaveAttribute('href', 'https://example.com/wall.apk');
   await expect(page.locator('#status')).toContainText('Both downloads are ready');
+  for (const [device, label, other] of [['android','Android','wall'],['wall','Wall Display','android']]) {
+    await page.goto('/download.html?device='+device);
+    await expect(page.getByRole('heading',{level:1})).toHaveText('Kindlane for '+label);
+    await expect(page.locator('#'+device)).toHaveAttribute('href','https://example.com/'+device+'.apk');
+    await expect(page.locator('#'+other)).toHaveAttribute('href','download.html?device='+other);
+  }
 });
 
 test('download page recovers from an unavailable GitHub API', async ({ page }) => {
@@ -168,15 +174,15 @@ test('child-without-Google FAQ distinguishes a created login from a fictitious e
 
 test('homepage preserves working Android and Wall actions plus accessible hero', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#hero-android')).toHaveAttribute('href',/download\.html\?device=android$/);
-  await expect(page.locator('#hero-wall')).toHaveAttribute('href',/download\.html\?device=wall$/);
+  await expect(page.locator('#download-android')).toHaveAttribute('href',/download\.html\?device=android$/);
+  await expect(page.locator('#download-wall')).toHaveAttribute('href',/download\.html\?device=wall$/);
   await expect(page.locator('main .hero h1')).toBeVisible();
   const art = page.locator('main .hero picture img');
   await expect(art).toHaveAttribute('alt', /Kindlane/i);
   for (const width of [360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 860 });
-    await expect(page.locator('#hero-android')).toBeVisible();
-    await expect(page.locator('#hero-wall')).toBeVisible();
+    await expect(page.locator('#download-android')).toBeVisible();
+    await expect(page.locator('#download-wall')).toBeVisible();
     const report = await page.evaluate(() => ({
       viewport: innerWidth, pageWidth: document.documentElement.scrollWidth,
       validHeroImage: (() => { const el = document.querySelector('main .hero picture img'); return Boolean(el && el.complete && el.naturalWidth > 0); })()
@@ -248,10 +254,10 @@ test('web guide theme controls are keyboard accessible and persist back to homep
 });
 
 
-test('mobile navigation has Get Started and Sign In inside the screen at 390px', async ({ page }) => {
+test('mobile visitors can sign in or create a household on the first screen', async ({ page }) => {
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
-  for (const [id,href] of [['#mobile-get-started','get-started.html'],['#mobile-sign-in','https://app.kindlane.app/'],['#hero-get-started','get-started.html']]) {
+  for (const [id,href] of [['#compact-signin','https://app.kindlane.app/'],['#hero-get-started','https://app.kindlane.app/?intent=create']]) {
     const link=page.locator(id);
     await expect(link, id).toBeVisible();
     await expect(link, id).toHaveAttribute('href',href);
@@ -260,21 +266,21 @@ test('mobile navigation has Get Started and Sign In inside the screen at 390px',
     expect(box.x+box.width, id).toBeLessThanOrEqual(390);
     expect(box.height, id).toBeGreaterThanOrEqual(44);
   }
-  const mobileCta=await page.locator('#mobile-get-started').boundingBox();
+  const mobileCta=await page.locator('#hero-get-started').boundingBox();
   expect(mobileCta.y+mobileCta.height, 'Get Started above the fold').toBeLessThanOrEqual(844);
   const guide=page.locator('#web-guide');
   await expect(guide).toHaveAttribute('href','web.html');
 });
 
-test('Sign In and Get Started are each visible exactly once in the header area at every width', async ({ page }) => {
+test('each breakpoint shows one header sign-in and a visible create action', async ({ page }) => {
   await page.goto('/');
-  for (const width of [360,390,680,681,768,1024,1060,1061,1200,1440]) {
+  for (const width of [320,360,390,680,681,768,1024,1060,1061,1140,1141,1200,1440]) {
     await page.setViewportSize({width,height:900});
     let signIn=0, getStarted=0;
-    for (const id of ['#header-sign-in','#mobile-sign-in']) if (await page.locator(id).isVisible()) signIn++;
-    for (const id of ['#header-get-started','#mobile-get-started']) if (await page.locator(id).isVisible()) getStarted++;
+    for (const id of ['#header-sign-in','#compact-signin']) if (await page.locator(id).isVisible()) signIn++;
+    for (const id of ['#header-get-started']) if (await page.locator(id).isVisible()) getStarted++;
     expect(signIn, 'Sign In links at '+width+'px').toBe(1);
-    expect(getStarted, 'Get Started links at '+width+'px').toBe(1);
+    expect(getStarted, 'Get Started links at '+width+'px').toBe(width<=1140 ? 0 : 1);
     await expect(page.locator('#hero-get-started')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
       'horizontal overflow at ' + width + 'px').toBe(false);
@@ -282,7 +288,7 @@ test('Sign In and Get Started are each visible exactly once in the header area a
 });
 
 test('header Sign In and Get Started sit at the right of the header with 44px targets', async ({ page }) => {
-  for (const width of [768,1440]) {
+  for (const width of [1200,1440]) {
     await page.setViewportSize({width,height:900});
     await page.goto('/');
     const signIn=page.locator('#header-sign-in');
@@ -303,6 +309,7 @@ test('header theme controls keep a gutter from the screen edge on phones', async
   for (const width of [360,390,430]) {
     await page.setViewportSize({width,height:800});
     await page.goto('/');
+    await page.locator('.visitor-menu summary').click();
     const edges=await page.evaluate(() => [...document.querySelectorAll('.nav [data-color]')].map(e => e.getBoundingClientRect().right));
     expect(edges.length).toBe(4);
     for (const right of edges) expect(right, 'swatch right edge at '+width+'px').toBeLessThanOrEqual(width-12);
@@ -312,12 +319,14 @@ test('header theme controls keep a gutter from the screen edge on phones', async
 test('Get Started page routes new, invited and returning families to browser sign-in', async ({ page }) => {
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
-  await page.locator('#hero-get-started').click();
+  await expect(page.locator('#hero-get-started')).toHaveAttribute('href','https://app.kindlane.app/?intent=create');
+  await page.goto('/get-started.html');
   await expect(page).toHaveURL(/\/get-started\.html$/);
   await expect(page.getByRole('heading',{level:1,name:/Get your family started/})).toBeVisible();
-  await expect(page.locator('#start-browser')).toHaveAttribute('href','https://app.kindlane.app/');
+  await expect(page.locator('#start-browser')).toHaveAttribute('href','https://app.kindlane.app/?intent=create');
   await expect(page.locator('#start-android')).toHaveAttribute('href','download.html?device=android');
-  for (const id of ['#start-join','#start-sign-in']) await expect(page.locator(id)).toHaveAttribute('href','https://app.kindlane.app/');
+  await expect(page.locator('#start-join')).toHaveAttribute('href','https://app.kindlane.app/?intent=join');
+  await expect(page.locator('#start-sign-in')).toHaveAttribute('href','https://app.kindlane.app/');
   await expect(page.getByText(/never asks for your password/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
   await page.setViewportSize({width:1440,height:900});
@@ -352,6 +361,7 @@ test('colour swatches have a generous tap area and stay inside the header', asyn
   for (const width of [360,390,1440]) {
     await page.setViewportSize({width,height:800});
     await page.goto('/');
+    if(width<=1140) await page.locator('.visitor-menu summary').click();
     const hits=await page.evaluate(() => [...document.querySelectorAll('.nav [data-color]')].map(el => {
       const r=el.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
       const owner=(x,y) => { const t=document.elementFromPoint(x,y); const b=t && t.closest('[data-color]'); return b ? b.dataset.color : null; };
@@ -368,7 +378,7 @@ test('colour swatches have a generous tap area and stay inside the header', asyn
   }
 });
 
-test('phone Get Started buttons are both filled with the accent colour', async ({ page }) => {
+test('phone primary action is filled and Escape returns focus to Menu', async ({ page }) => {
   for (const mode of ['dark','light']) {
     await page.addInitScript(m => { try { localStorage.setItem('fh_site_theme', JSON.stringify({mode:m,accent:'ocean'})); } catch (_) {} }, mode);
     await page.setViewportSize({width:390,height:844});
@@ -376,7 +386,9 @@ test('phone Get Started buttons are both filled with the accent colour', async (
     const bg = id => page.locator(id).evaluate(el => getComputedStyle(el).backgroundColor);
     const hero = await bg('#hero-get-started');
     expect(hero, mode+' hero Get Started is filled').not.toBe('rgba(0, 0, 0, 0)');
-    expect(await bg('#mobile-get-started'), mode+' header Get Started matches the hero button').toBe(hero);
+    await page.locator('.visitor-menu summary').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.visitor-menu summary')).toBeFocused();
   }
 });
 
@@ -480,16 +492,16 @@ test('homepage welcomes new web households and routes them through current signu
   await expect(entry).not.toContainText('Already part of a Family Hub household?');
   await expect(entry).not.toContainText('not on this website');
   await entry.screenshot({path:'test-results/web-signup-mobile.png'});
-  await entry.locator('#web-get-started').click();
-  await expect(page).toHaveURL(/get-started\.html$/);
-  await expect(page.locator('#start-browser')).toHaveAttribute('href','https://app.kindlane.app/');
+  await expect(entry.locator('#web-get-started')).toHaveAttribute('href','https://app.kindlane.app/?intent=create');
+  await page.goto('/get-started.html');
+  await expect(page.locator('#start-browser')).toHaveAttribute('href','https://app.kindlane.app/?intent=create');
   await expect(page.locator('#new-title').locator('..')).toContainText('Your first sign-in creates your account');
   await expect(page.locator('#new-title').locator('..')).toContainText('Create household');
 });
 
 test('household and installation guides provide a standalone browser path', async ({ page }) => {
   await page.goto('/start.html');
-  for(const id of ['#household-create-app','#household-join-app']) await expect(page.locator(id)).toHaveAttribute('href','https://app.kindlane.app/');
+  for(const intent of ['create','join']) await expect(page.locator('#household-'+intent+'-app')).toHaveAttribute('href','https://app.kindlane.app/?intent='+intent);
   await expect(page.locator('#create-family')).toContainText('You do not need an Android device');
   await expect(page.locator('#create-family')).not.toContainText('Install Family Hub for Android');
   await expect(page.locator('#join-family')).not.toContainText('Install the Android app');
@@ -498,7 +510,7 @@ test('household and installation guides provide a standalone browser path', asyn
   await expect(page.locator('#browser-install')).toContainText('Your first sign-in creates your Kindlane account');
   await page.getByText('Can I use it on an iPhone or iPad?', {exact:true}).click();
   await expect(page.getByText('An iPhone-friendly web companion is a separate development effort', {exact:false})).toHaveCount(0);
-  await expect(page.locator('#browser-install a').filter({hasText:'Sign in with Google'})).toHaveAttribute('href','https://app.kindlane.app/');
+  await expect(page.locator('#browser-install a').filter({hasText:'Open Kindlane'})).toHaveAttribute('href','https://app.kindlane.app/');
 });
 
 test('Help Center explains browser signup, invitations and current Settings', async ({ page }) => {
@@ -681,6 +693,7 @@ test('tester page links to the Play opt-in and store, and the home page links to
   await expect(page.locator('#download-play-test')).toBeVisible();
   await expect(page.locator('#nav-testers')).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.visitor-menu summary').click();
   await expect(page.locator('#mobile-testers')).toBeVisible();
   await expect(page.locator('#mobile-web-guide')).toBeVisible();
   await expect(page.locator('#mobile-web-guide')).toHaveAttribute('href', 'web.html');
@@ -748,4 +761,22 @@ test('School breaks, weekly items and renaming the household are findable, and A
   await page.locator('#faq-school summary').click();
   await expect(page.locator('#faq-school')).toContainText('+ Add');
   await expect(page.locator('#faq-school')).not.toContainText('three dots');
+});
+
+test('narrow enlarged text keeps the menu reachable and setup privacy links work', async ({page}) => {
+  await page.setViewportSize({width:320,height:844});
+  await page.goto('/');
+  await page.addStyleTag({content:'html{font-size:200%}'});
+  await page.locator('.visitor-menu summary').click();
+  for(const name of ['Dark','Light','Coral','Ocean','Meadow','Plum']){
+    const box=await page.getByRole('button',{name,exact:true}).boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  for(const fragment of ['calendar-sharing','child-view','remove-calendar']){
+    await page.goto('/get-started.html');
+    await page.locator('a[href="privacy.html#'+fragment+'"]').click();
+    await expect(page.locator('h2#'+fragment)).toBeInViewport();
+  }
 });
