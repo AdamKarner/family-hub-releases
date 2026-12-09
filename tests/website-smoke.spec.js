@@ -686,26 +686,30 @@ test('hero carousel starts on the original artwork, never moves on its own, and 
   }
 });
 
-test('tester page links to the Play opt-in and store, and the home page links to it', async ({ page }) => {
+test('the home page, menus and download page link to the Google Play listing, and the old tester page sends people there', async ({ page, request }) => {
+  const PLAY = 'https://play.google.com/store/apps/details?id=com.karner.familyhub';
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  await expect(page.locator('#download-play-test')).toHaveAttribute('href', 'testers.html');
-  await expect(page.locator('#download-play-test')).toBeVisible();
-  await expect(page.locator('#nav-testers')).toBeVisible();
+  await expect(page.locator('#download-play')).toHaveAttribute('href', PLAY);
+  await expect(page.locator('#download-play')).toBeVisible();
+  await expect(page.locator('#nav-play')).toHaveAttribute('href', PLAY);
+  await expect(page.locator('#nav-play')).toBeVisible();
+  await expect(page.locator('a[href="testers.html"]')).toHaveCount(0);
+  await expect(page.locator('footer a[href="https://facebook.com/kindlane"]')).toBeVisible();
+  await expect(page.locator('footer a[href="https://instagram.com/kindlane.app"]')).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.visitor-menu summary').click();
-  await expect(page.locator('#mobile-testers')).toBeVisible();
+  await expect(page.locator('#mobile-play')).toBeVisible();
+  await expect(page.locator('#mobile-play')).toHaveAttribute('href', PLAY);
   await expect(page.locator('#mobile-web-guide')).toBeVisible();
   await expect(page.locator('#mobile-web-guide')).toHaveAttribute('href', 'web.html');
-  for (const width of [390, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/testers.html');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Become a Kindlane tester.');
-    await expect(page.locator('#tester-optin')).toHaveAttribute('href', 'https://play.google.com/apps/testing/com.karner.familyhub');
-    await expect(page.locator('#tester-store')).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=com.karner.familyhub');
-    await expect(page.locator('#tester-group')).toHaveAttribute('href', 'https://groups.google.com/g/kindlane-testers');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  }
+  await page.goto('/download.html');
+  await expect(page.locator('#play-alternative a')).toHaveAttribute('href', PLAY);
+  // Old shared links to the tester page go straight to the listing.
+  const old = await (await request.get('/testers.html')).text();
+  expect(old).toContain('url=' + PLAY);
+  expect(old).not.toContain('apps/testing');
+  expect(old).not.toContain('kindlane-testers');
 });
 
 test('School mail help is discoverable, with steps for Android and for iPhone and computer', async ({ page }) => {
