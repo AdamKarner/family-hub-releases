@@ -1,0 +1,10 @@
+# Keeps internal files out of the published site. They stay in the repo.
+exclude:
+  - docs/
+  - README.md
+  - playwright.config.js
+  - tests/
+  - scripts/
+  - demo/README.md
+  - demo/leo.webp
+  - demo/mia.webp

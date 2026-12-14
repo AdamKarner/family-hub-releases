@@ -2,7 +2,7 @@
 
 Source-review candidate from main `77448c5f5d651d0a40bdc79219c9c443bcb2f3b8`. Main already contains approved website rebrand #20, domain #24 and homepage tagline #25.
 
-Changes: standardize five support-page footers (`access`, `feedback`, `help`, `install`, `releases`) to “Less chaos. More family.” Rename homepage illustration alt text and diagnostic-page title/back link to Kindlane. Update two old hero alt expectations and add a focused support-copy/browser regression. No artwork bytes, layout, themes, Firebase settings, release lookup logic, APK names/downloads, CNAME, canonical URLs or social previews changed.
+Changes: standardize five support-page footers (`access`, `feedback`, `help`, `install`, `releases`) to the short tagline then in use (replaced on 2026-12-14 by “A little less chaos. A lot more family.”) Rename homepage illustration alt text and diagnostic-page title/back link to Kindlane. Update two old hero alt expectations and add a focused support-copy/browser regression. No artwork bytes, layout, themes, Firebase settings, release lookup logic, APK names/downloads, CNAME, canonical URLs or social previews changed.
 
 Ownership: original website #11/#14 untouched. Read #11 coordination comments and preserve its approved hero/crop. Skylight #21 remains separate. Obsolete interactive demos retain existing scope and are owned by retirement #19; no competing redesign here. Atlas coordinates integration with those PRs. App follow-through is draft [#321](https://github.com/AdamKarner/family-hub/pull/321).
 

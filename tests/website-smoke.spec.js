@@ -579,7 +579,7 @@ test('social preview image is the Kindlane card at 1200x630', async () => {
   expect(png.readUInt32BE(16)).toBe(1200);
   expect(png.readUInt32BE(20)).toBe(630);
   const svg = fs.readFileSync('social-preview.svg', 'utf8');
-  expect(svg).toContain('Less chaos. More family.');
+  expect(svg).toContain('A little less chaos. A lot more family.');
   expect(svg).not.toMatch(/Family Hub/i);
 });
 
@@ -597,7 +597,7 @@ test('Kindlane domain cutover metadata matches the one-domain Pages CNAME', asyn
 test('Kindlane support pages share the approved tagline and accessible product name', async ({ page }) => {
   for (const path of ['access.html', 'feedback.html', 'help.html', 'install.html', 'releases.html']) {
     await page.goto('/' + path);
-    await expect(page.locator('footer, .foot').first()).toContainText('Less chaos. More family.');
+    await expect(page.locator('footer, .foot').first()).toContainText('A little less chaos. A lot more family.');
   }
   await page.goto('/');
   await expect(page.locator('.art img')).toHaveAttribute('alt', /^Illustration of Kindlane in a warm kitchen:/);
