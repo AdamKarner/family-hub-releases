@@ -384,8 +384,8 @@ test('phone primary action is filled and Escape returns focus to Menu', async ({
     await page.setViewportSize({width:390,height:844});
     await page.goto('/');
     const bg = id => page.locator(id).evaluate(el => getComputedStyle(el).backgroundColor);
-    const hero = await bg('#hero-get-started');
-    expect(hero, mode+' hero Get Started is filled').not.toBe('rgba(0, 0, 0, 0)');
+    const hero = await bg('#hero-play');
+    expect(hero, mode+' hero Google Play is filled').not.toBe('rgba(0, 0, 0, 0)');
     await page.locator('.visitor-menu summary').click();
     await page.keyboard.press('Escape');
     await expect(page.locator('.visitor-menu summary')).toBeFocused();
