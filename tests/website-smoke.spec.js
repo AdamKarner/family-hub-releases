@@ -692,6 +692,8 @@ test('the home page, menus and download page link to the Google Play listing, an
   await page.goto('/');
   await expect(page.locator('#download-play')).toHaveAttribute('href', PLAY);
   await expect(page.locator('#download-play')).toBeVisible();
+  await expect(page.locator('#hero-play')).toHaveAttribute('href', PLAY);
+  await expect(page.locator('#hero-play')).toBeVisible();
   await expect(page.locator('#nav-play')).toHaveAttribute('href', PLAY);
   await expect(page.locator('#nav-play')).toBeVisible();
   await expect(page.locator('a[href="testers.html"]')).toHaveCount(0);
